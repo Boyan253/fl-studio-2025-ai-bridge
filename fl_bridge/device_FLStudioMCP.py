@@ -89,8 +89,12 @@ def _script_dir():
 
 SCRIPT_DIR = _script_dir()
 PIANO_ROLL_DIR_NAME = "Piano roll scripts"
-PR_REQUEST = Path(SCRIPT_DIR).parent.parent / PIANO_ROLL_DIR_NAME / "fLMCP_request.json"
-PR_STATE = Path(SCRIPT_DIR).parent.parent / PIANO_ROLL_DIR_NAME / "fLMCP_state.json"
+# FL 2025's sandbox blocks the controller from writing into the "Piano roll
+# scripts" folder, but it CAN read/write its own Hardware dir (file-RPC proves
+# it). So we exchange the piano-roll request/state files HERE; the companion
+# pyscript is patched to read/write the same Hardware path.
+PR_REQUEST = Path(SCRIPT_DIR) / "pr_request.json"
+PR_STATE = Path(SCRIPT_DIR) / "pr_state.json"
 
 
 # ----------------------------------------------------------------------------

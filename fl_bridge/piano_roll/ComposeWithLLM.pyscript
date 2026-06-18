@@ -27,8 +27,12 @@ def _script_dir():
     return os.path.expanduser("~/Documents/Image-Line/FL Studio/Settings/Piano roll scripts")
 
 
-REQUEST = os.path.join(_script_dir(), "fLMCP_request.json")
-STATE = os.path.join(_script_dir(), "fLMCP_state.json")
+# FL 2025: the controller script can only write its own Hardware dir (the
+# sandbox blocks it from writing the "Piano roll scripts" folder), so we
+# exchange the request/state files in the Hardware dir instead.
+_HW_DIR = os.path.expanduser("~/Documents/Image-Line/FL Studio/Settings/Hardware/fLMCP Bridge")
+REQUEST = os.path.join(_HW_DIR, "pr_request.json")
+STATE = os.path.join(_HW_DIR, "pr_state.json")
 
 
 def _export_state():
@@ -214,7 +218,13 @@ def _process_queue():
 
 
 def apply(form=None):
-    """Silent auto-mode — no UI prompts."""
+    """Silent auto-mode — no UI prompts.
+
+    NOTE (FL 2025 build 25.2.5): piano-roll pyscripts are sandboxed with NO file
+    or network I/O, so the controller<->pyscript file handoff cannot work here —
+    _process_queue()'s file read is a silent no-op. Use note RECORDING
+    (channels.triggerNote while armed) to insert notes on this build instead.
+    """
     _process_queue()
     try:
         _export_state()

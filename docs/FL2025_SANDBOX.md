@@ -65,16 +65,25 @@ With file-RPC + MIDI-wake (OnMidiIn pumps requests), the bridge is **functional*
 - ✅ Reads: project / transport / channels / mixer / patterns
 - ✅ Writes: tempo, channel **step sequencer** (drums + on/off notes), mixer, etc.
 - ✅ "Ears": play a pattern + WASAPI-loopback capture + librosa analysis (external)
-- ❌ **Piano-roll / pitched melodic editing FAILS**: staging a request to the
-  *"Piano roll scripts"* folder raises `SystemError: <class '_io.FileIO'>
-  returned NULL` — the sandbox blocks that file open even though file I/O in the
-  Hardware folder (used by the RPC) works. The sandbox is **inconsistent**.
-  Consequently `pianoroll.*`, and anything that relies on the Ctrl+Alt+Y
-  pyscript chain, do not work on this build.
-- ❌ Playlist clip placement remains FL-API-limited.
+- ✅ **Pitched/melodic notes via RECORDING**: arm recording (`transport.record`)
+  and call `channels.triggerNote` to "perform" notes — FL records them into the
+  piano roll. This is the working way to insert pitched content on this build.
+- ❌ **`pianoroll.*` (script note editing) is impossible here.** The controller
+  can't write the *"Piano roll scripts"* folder (`SystemError: _io.FileIO
+  returned NULL`), and — confirmed by a write-probe — a piano-roll **pyscript
+  cannot do file I/O at all** (sandboxed to `flpianoroll` only; network is
+  documented as disabled, and file I/O is too). So the controller↔pyscript file
+  handoff has no channel. Re-routing the handoff to the Hardware folder fixes the
+  controller's write, but the pyscript still can't read it.
+- ❌ **`playlist.placePattern` is impossible here** — FL's public scripting API
+  does not expose clip placement. Arrange via **computer-use (GUI drag)** or
+  **song-mode recording** instead.
 
-Net: step-sequencer beats + transport/mixer control + reads work; pitched
-melodies/chords and full arrangement do not, on this build.
+Net on build 25.2.5: reads + transport/mixer control + step-sequencer beats +
+tempo + note **recording** + audio analysis all work. The two unreachable items
+are *specific scripting APIs* (pyscript file I/O, playlist clip placement) that
+FL seals by design — the underlying goals (pitched notes, arrangement) remain
+reachable via recording and computer-use.
 
 ## Remaining avenue (untested)
 

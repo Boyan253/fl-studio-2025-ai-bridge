@@ -422,6 +422,26 @@ def h_meta_info(_):
     }
 
 
+def h_meta_exec(p):
+    """Run arbitrary controller-side Python. Introspection escape hatch:
+    lets the server probe FL's REAL exposed API (dir(playlist), etc.) for
+    undocumented functions. `code` runs with module globals (all FL modules
+    in scope). print() output is captured; assign to `_r` to return a value."""
+    import io as _io
+    import contextlib as _ctx
+    code = p.get("code", "")
+    buf = _io.StringIO()
+    g = globals()
+    g["_r"] = None
+    try:
+        with _ctx.redirect_stdout(buf):
+            exec(code, g)
+        return {"ok": True, "stdout": buf.getvalue(), "result": repr(g.get("_r"))}
+    except Exception as e:
+        return {"ok": False, "error": "%s: %s" % (type(e).__name__, e),
+                "stdout": buf.getvalue()}
+
+
 # ---- transport --------------------------------------------------------------
 
 def _position_unit(unit):
@@ -1775,6 +1795,7 @@ _HANDLERS = {
     # meta
     "meta.ping": h_meta_ping,
     "meta.info": h_meta_info,
+    "meta.exec": h_meta_exec,
     # transport
     "transport.start": h_transport_start,
     "transport.stop": h_transport_stop,

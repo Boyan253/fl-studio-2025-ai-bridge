@@ -27,12 +27,21 @@ This fork makes the bridge work anyway, using only the primitives FL 2025
 |----------|--------------|
 | **file-RPC transport** | Request/response over two fixed JSON files (read/write only — no sockets, threads, `mkdir`, `rename`, `unlink`, or `glob`). Enable with `FLMCP_TRANSPORT=file`. |
 | **MIDI-wake** | `OnIdle` is dead on this build, so the server sends a tiny MIDI note to the loopback port; FL's `OnMidiIn` (driven by the MIDI engine) fires and pumps the request. |
-| **Note recording** | `channels.triggerNote` while recording writes **pitched notes** into the piano roll — bypassing the (sandbox-blocked) piano-roll file-staging path. |
+| **`meta.exec` escape hatch** | Runs arbitrary Python in the live controller interpreter, exposing **all ~250 FL API functions** (not just the ~159 wrapped handlers). Powers the helpers below and the API mapping in the docs. |
+| **`pianoroll_apply` (exact note editing)** | FL sandboxes pyscript file I/O, so the notes are **baked into the piano-roll script's source**, deployed, and run via the "run last script" hotkey. Sample-accurate composition — no recording jitter. |
+| **`globalTransport` clip placement** | FL exposes no `placePattern`, and `ui.paste` doesn't touch clips — but `transport.globalTransport(FPT_Copy/FPT_Paste)` **does** drive the playlist clipboard. Bridge-only clip placement, playhead-accurate in time. |
+| **Note recording** | `channels.triggerNote` while recording writes **pitched notes** into the piano roll/timeline. Good for sparse phrases and song-mode arrangement. |
 | **"Ears" (example)** | Play a pattern → capture FL's live output via WASAPI loopback → analyse tempo/key/loudness/brightness with `librosa`. See [`examples/`](examples). |
 
-Verified working on FL Studio 2025 build 25.2.5: reads (project/transport/
-channels/mixer), writes (tempo, step-sequencer beats, mixer), note recording,
-and audio analysis.
+The high-level helpers live in [`src/fl_studio_mcp/producer.py`](src/fl_studio_mcp/producer.py):
+`fl_exec`, `pianoroll_apply`, `record_performance`, `arrange_via_recording`,
+`copy_clip_range` / `paste_clips_at` / `duplicate_clip_range`.
+
+Verified end-to-end on FL Studio 2025 build 25.2.5: reads, transport/mixer
+control, step-sequencer beats, tempo, **exact piano-roll note editing**, note
+recording, **playlist clip placement**, and audio analysis — i.e. the full
+compose → arrange → listen loop, plus a complete phonk beat built and arranged
+purely through the bridge.
 
 ## Quick start (Windows, FL Studio 2025)
 
@@ -56,10 +65,13 @@ $env:FLMCP_TRANSPORT="file"
 ## What works vs. doesn't on FL 2025 25.2.5
 
 - ✅ Reads, transport/mixer control, **step-sequencer beats**, tempo, note **recording**, audio analysis
-- ❌ Direct piano-roll editing (`pianoroll.*`) — the sandbox blocks its file staging (use note **recording** instead)
-- ❌ Playlist clip placement — limited by FL's public API
+- ✅ **Exact piano-roll note editing** — via the baked-pyscript route (`pianoroll_apply`)
+- ✅ **Playlist clip placement** — via `transport.globalTransport(FPT_Copy/FPT_Paste)` (playhead-accurate; track follows FL's paste anchor)
+- ✅ **`meta.exec`** — call any of FL's ~250 scripting functions remotely
+- ⚠️ Pyscript **file I/O** stays sealed by FL (worked around by baking notes into the script source)
 
-See [`docs/FL2025_SANDBOX.md`](docs/FL2025_SANDBOX.md) for the complete story.
+See [`docs/FL2025_SANDBOX.md`](docs/FL2025_SANDBOX.md) for the complete story, the
+full enumerated API (proof), and the exact recipes.
 
 ## License
 

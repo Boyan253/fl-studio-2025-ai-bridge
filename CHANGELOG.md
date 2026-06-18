@@ -3,6 +3,37 @@
 All notable changes to fLMCP are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-06-18
+
+### Added — FL 2025 producer breakthroughs
+
+The earlier docs concluded that, on build 25.2.5, **piano-roll note editing** and
+**playlist clip placement** were impossible from the bridge. Both turned out to
+be reachable; this release ships them, plus the escape hatch that found them.
+
+- **`meta.exec` handler** — runs an arbitrary Python string in the live FL
+  controller interpreter and returns captured `print` output. Exposes **all
+  ~250 FL scripting functions**, not just the ~159 wrapped handlers. Used to
+  enumerate the full API (recorded as proof in `docs/FL2025_SANDBOX.md`).
+- **`producer.pianoroll_apply(notes, op, channel)`** — exact, sample-accurate
+  piano-roll editing. Since FL sandboxes pyscript file I/O, the notes are *baked
+  into the piano-roll script source*, deployed, and run via the "run last
+  script" hotkey (Ctrl+Alt+Y). Verified writing a 4-note melody and a 6-note 808
+  line precisely.
+- **`producer.copy_clip_range` / `paste_clips_at` / `duplicate_clip_range`** —
+  **playlist clip placement via `transport.globalTransport(FPT_Copy/FPT_Paste)`**.
+  FL exposes no `placePattern` and `ui.paste` doesn't touch clips, but the
+  global edit commands do drive the playlist clipboard. Time is playhead-accurate
+  (`transport.setSongPos`); destination track follows FL's paste anchor.
+- **`producer.record_performance` / `arrange_via_recording`** — lay notes onto
+  the playlist timeline as clips via song-mode recording (wraps the
+  `transport.record` toggle + `channels.triggerNote` performance).
+- **`producer.fl_exec`** — thin client wrapper over `meta.exec`.
+- **`examples/produce_phonk.py`** — builds a full halftime phonk beat (drums +
+  808 bass) end-to-end through the bridge.
+- **Docs:** `docs/FL2025_SANDBOX.md` rewritten with the three breakthroughs, the
+  reload-via-dropdown procedure, and the complete enumerated API as proof.
+
 ## [0.3.0] — 2026-06-17
 
 ### Added — polyphonic transcription (Spotify Basic Pitch)
